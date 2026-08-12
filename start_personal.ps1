@@ -11,5 +11,5 @@ if (-not (Test-Path -LiteralPath ".\.venv\Scripts\python.exe")) {
 }
 
 . $configPath
-Write-Host "Starting the personal edition: http://127.0.0.1:8000/accounts/login/"
+Write-Host "Starting Personal Workbench: http://127.0.0.1:8000/accounts/login/"
 & ".\.venv\Scripts\python.exe" -m waitress --listen=127.0.0.1:8000 fintech_portal.wsgi:application
