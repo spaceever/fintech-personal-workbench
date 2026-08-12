@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}变更申请审核{% endblock %}
+{% block content %}
+<a href="{% url 'workflow:change_list' %}">返回审核列表</a>
+<h1>变更申请审核</h1>
+<p><strong>项目：</strong>{{ change.project.code }} {{ change.project.scenario }}</p>
+<p><strong>申请人：</strong>{{ change.requested_by.username }}</p>
+<p><strong>变更原因：</strong>{{ change.reason }}</p>
+<p><strong>项目版本：</strong>申请时 {{ change.base_version }}，当前 {{ change.project.version }}</p>
+<table>
+  <thead><tr><th>字段</th><th>拟变更值</th></tr></thead>
+  <tbody>
+  {% for field, value in change.proposed_changes.items %}
+    <tr><td>{{ field }}</td><td>{{ value|default:"-" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if change.status == "pending" %}
+<form method="post" class="content-card">
+  {% csrf_token %}
+  <label for="review_comment">审核意见</label>
+  <textarea id="review_comment" name="review_comment" rows="3"></textarea>
+  <div>
+    <button type="submit" name="decision" value="approve">通过</button>
+    <button type="submit" name="decision" value="reject">拒绝</button>
+  </div>
+</form>
+{% else %}
+<p>处理结果：{{ change.get_status_display }} {{ change.review_comment }}</p>
+{% endif %}
+{% endblock %}

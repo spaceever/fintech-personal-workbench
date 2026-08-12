@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ project.scenario }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <a href="{% url 'projects:list' %}">返回项目列表</a>
+    <h1>{{ project.scenario }}</h1>
+    <p>{{ project.code }}｜{{ project.category }}｜{{ project.requirement_department }}</p>
+  </div>
+  <a class="button" href="{% url 'projects:edit' project.pk %}">编辑项目</a>
+</div>
+<dl class="detail-grid">
+  <div><dt>优先级</dt><dd>{{ project.priority }}</dd></div>
+  <div><dt>状态</dt><dd>{{ project.status }}</dd></div>
+  <div><dt>负责人</dt><dd>{{ project.owner|default:"待分配" }}</dd></div>
+  <div><dt>跟进人</dt><dd>{{ project.followers|default:"-" }}</dd></div>
+  <div><dt>当前阶段</dt><dd>{{ project.stage|default:"-" }}</dd></div>
+  <div><dt>计划完成日期</dt><dd>{{ project.planned_completion_date|date:"Y-m-d"|default:"-" }}</dd></div>
+</dl>
+<section class="content-card"><h2>具体需求</h2><p>{{ project.requirement_detail|linebreaksbr }}</p></section>
+<section class="content-card"><h2>目标及交付物</h2><p>{{ project.objective_deliverables|linebreaksbr|default:"-" }}</p></section>
+
+<section class="content-card">
+  <div class="section-heading">
+    <h2>进展记录</h2>
+    {% if can_maintain_workflow %}
+      <a class="button" href="{% url 'workflow:progress_create' project.pk %}">新增进展</a>
+    {% endif %}
+  </div>
+  {% for item in progress_updates %}
+    <article class="record-item">
+      <p>{{ item.summary|linebreaksbr }}</p>
+      <small>
+        {{ item.created_at|date:"Y-m-d H:i" }}
+        {% if item.created_by %}｜{{ item.created_by.username }}{% endif %}
+        {% if item.progress_percent != None %}｜完成比例 {{ item.progress_percent }}%{% endif %}
+      </small>
+    </article>
+  {% empty %}
+    <p>暂无进展记录。</p>
+  {% endfor %}
+</section>
+
+<section class="content-card">
+  <div class="section-heading">
+    <h2>里程碑</h2>
+    {% if can_maintain_workflow %}
+      <a class="button" href="{% url 'workflow:milestone_create' project.pk %}">新增里程碑</a>
+    {% endif %}
+  </div>
+  <table>
+    <thead><tr><th>里程碑</th><th>计划日期</th><th>状态</th></tr></thead>
+    <tbody>
+      {% for item in milestones %}
+        <tr>
+          <td>{{ item.name }}</td>
+          <td>{{ item.planned_date|date:"Y-m-d"|default:"-" }}</td>
+          <td>{{ item.status }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">暂无里程碑。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="content-card">
+  <div class="section-heading">
+    <h2>风险问题</h2>
+    {% if can_maintain_workflow %}
+      <a class="button" href="{% url 'workflow:risk_create' project.pk %}">新增风险</a>
+    {% endif %}
+  </div>
+  <table>
+    <thead><tr><th>风险问题</th><th>等级</th><th>应对措施</th><th>计划解决日期</th><th>状态</th></tr></thead>
+    <tbody>
+      {% for item in risk_issues %}
+        <tr>
+          <td>{{ item.title }}</td>
+          <td>{{ item.get_level_display }}</td>
+          <td>{{ item.mitigation|default:"-" }}</td>
+          <td>{{ item.planned_resolution_date|date:"Y-m-d"|default:"-" }}</td>
+          <td>{{ item.status }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">暂无风险问题。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

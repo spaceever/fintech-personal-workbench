@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a href="{% url 'projects:detail' project.pk %}">返回项目详情</a>
+<h1>{{ title }}</h1>
+<p>{{ project.code }}｜{{ project.scenario }}</p>
+<form method="post" class="data-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form.visible_fields %}
+    <div class="form-row">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div>{{ field }}{{ field.errors }}</div>
+    </div>
+  {% endfor %}
+  <button type="submit">保存</button>
+  <a href="{% url 'projects:detail' project.pk %}">取消</a>
+</form>
+{% endblock %}

@@ -1,0 +1,4 @@
+Django>=5.2,<5.3
+waitress>=3.0,<4
+openpyxl>=3.1,<4
+python-docx>=1.2,<2

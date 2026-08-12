@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>账号管理</h1>
+<p><a class="button" href="{% url 'accounts:user_create' %}">新增账号</a></p>
+<table>
+  <thead><tr><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
+  <tbody>
+  {% for account in users %}
+    <tr>
+      <td>{{ account.username }}</td>
+      <td>{{ account.first_name }}</td>
+      <td>{% for group in account.groups.all %}{{ group.name }}{% if not forloop.last %}、{% endif %}{% endfor %}</td>
+      <td>{% if account.is_active %}启用{% else %}停用{% endif %}</td>
+      <td><a href="{% url 'accounts:user_edit' account.pk %}">编辑</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

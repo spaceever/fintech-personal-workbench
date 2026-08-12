@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>人员管理</h1>
+<p><a class="button" href="{% url 'accounts:member_create' %}">新增人员</a></p>
+<table>
+  <thead><tr><th>姓名</th><th>角色说明</th><th>账号</th><th>状态</th><th>操作</th></tr></thead>
+  <tbody>
+  {% for member in members %}
+    <tr>
+      <td>{{ member.name }}</td>
+      <td>{{ member.role_label }}</td>
+      <td>{{ member.user.username|default:"未关联" }}</td>
+      <td>{% if member.is_active %}在岗{% else %}已停用{% endif %}</td>
+      <td><a href="{% url 'accounts:member_edit' member.pk %}">编辑</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

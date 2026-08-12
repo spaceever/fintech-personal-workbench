@@ -1,0 +1,16 @@
+[project]
+name = "fintech-work-management"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "Django>=5.2,<5.3",
+  "waitress>=3.0,<4",
+  "openpyxl>=3.1,<4",
+  "python-docx>=1.2,<2",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest>=8.0,<9",
+  "pytest-django>=4.8,<5",
+]

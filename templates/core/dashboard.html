@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}管理驾驶舱{% endblock %}
+{% block crumb %}{% if dashboard_panel == 'calendar' %}工作日历{% else %}首页驾驶舱{% endif %}{% endblock %}
+{% block content %}
+{% if dashboard_panel != 'calendar' %}
+<div class="page-head">
+  <div><h1>首页驾驶舱</h1><p class="subtitle">2026年度金融科技团队工作运行情况</p></div>
+  <div class="head-actions"><a class="button secondary-button" href="{% url 'projects:export' %}">导出看板</a><a class="button secondary-button" href="{% url 'reports:builder' %}">生成月报提纲</a></div>
+</div>
+<form method="get" class="filters">
+  <select><option>2026年</option></select>
+  <select name="category"><option value="">全部工作领域</option>{% for value, label in categories %}<option value="{{ value }}" {% if filters.category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="owner"><option value="">全部负责人</option>{% for owner in owners %}<option value="{{ owner.pk }}" {% if filters.owner == owner.pk|stringformat:"s" %}selected{% endif %}>{{ owner.name }}</option>{% endfor %}</select>
+  <div class="status-filter-group"><span>状态</span>{% for value, label in statuses %}<label><input type="checkbox" name="status" value="{{ value }}" {% if value in selected_statuses %}checked{% endif %}>{{ label }}</label>{% endfor %}</div>
+  <button class="button small-button" type="submit">查询</button><a class="button reset-button" href="{% url 'home' %}">重置</a>
+</form>
+<div class="kpi-grid">
+  <div class="kpi-card"><span>年度需求事项</span><strong>{{ metrics.total }}</strong><small>系统当前有效需求</small></div>
+  <div class="kpi-card success"><span>需求上线率</span><strong>{{ metrics.online_rate }}%</strong><small>已上线 {{ metrics.online }} 项</small></div>
+  <div class="kpi-card"><span>推进中事项</span><strong>{{ metrics.active }}</strong><small>进行中及开发中</small></div>
+  <div class="kpi-card danger"><span>超期未完成</span><strong>{{ metrics.overdue }}</strong><small>计划日期已过且未上线</small></div>
+  <div class="kpi-card warning-card"><span>待校验更新</span><strong>{{ metrics.stale }}</strong><small>超过7天未更新</small></div>
+</div>
+{% endif %}
+<div class="dashboard-grid{% if dashboard_panel == 'calendar' %} calendar-dashboard-grid{% endif %}">
+  {% if dashboard_panel != 'calendar' %}
+  <section class="dashboard-panel">
+    <div class="panel-head"><h2>重点项目进展</h2><a href="{% url 'projects:list' %}">查看全部 →</a></div>
+    <table class="dashboard-table">
+      <thead><tr><th>项目/专项</th><th>领域</th><th>负责人</th><th>阶段</th><th>进度</th><th>状态</th></tr></thead>
+      <tbody>{% for project in key_projects %}<tr><td><a href="{% url 'projects:detail' project.pk %}"><strong>{{ project.scenario }}</strong></a></td><td>{{ project.category }}</td><td>{{ project.owner|default:"待分配" }}</td><td>{{ project.stage|default:"待明确" }}</td><td><div class="dashboard-progress"><i style="width:{{ project.dashboard_progress }}%"></i></div><small>{{ project.dashboard_progress }}%</small></td><td><span class="status-tag {% if project.status == '待跟进' %}orange{% elif project.status == '开发中' %}blue{% else %}green{% endif %}">{{ project.status }}</span></td></tr>{% empty %}<tr><td colspan="6">暂无推进中项目。</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  {% endif %}
+  <section class="dashboard-panel{% if dashboard_panel == 'calendar' %} calendar-dashboard-panel{% endif %}">
+    {% if dashboard_panel == 'calendar' %}
+    <div class="calendar-page-head">
+      <a class="calendar-home-back" href="{% url 'home' %}" aria-label="返回首页">←</a>
+      <h1>工作日历</h1>
+      <span class="calendar-month-count">本月 {{ calendar_items|length }} 项</span>
+    </div>
+    {% else %}
+    <div class="panel-head">
+      <div class="dashboard-panel-tabs">
+        <a class="{% if dashboard_panel == 'todos' %}active{% endif %}" href="{% url 'home' %}">我的待办</a>
+        <a class="{% if dashboard_panel == 'notes' %}active{% endif %}" href="{% url 'home' %}?panel=notes">我的笔记</a>
+        <a class="{% if dashboard_panel == 'calendar' %}active{% endif %}" href="{% url 'home' %}?panel=calendar">工作日历</a>
+      </div>
+      {% if dashboard_panel == 'notes' %}
+      <a href="{% url 'workflow:personal_notes' %}">查看全部 →</a>
+      {% elif dashboard_panel == 'calendar' %}
+      <span class="calendar-month-count">本月 {{ calendar_items|length }} 项</span>
+      {% else %}
+      <a href="{% url 'workbench' %}">查看全部 →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if dashboard_panel == 'notes' %}
+    <form class="personal-note-create compact" method="post" action="{% url 'workflow:personal_note_create' %}">
+      {% csrf_token %}
+      <input type="hidden" name="source" value="dashboard">
+      <textarea name="content" rows="3" placeholder="直接记一条，不需要标题" aria-label="新建个人笔记"></textarea>
+      <button type="submit">保存</button>
+    </form>
+    <div class="dashboard-note-list">
+      {% for note in visible_personal_notes %}
+      <article class="dashboard-note-preview {% if note.is_pinned %}pinned{% endif %}">
+        <strong>{{ note.display_title }}</strong>
+        <p>{{ note.content|truncatechars:52 }}</p>
+        <small>{% if note.is_pinned %}置顶 · {% endif %}{{ note.updated_at|date:"m-d H:i" }}</small>
+      </article>
+      {% empty %}
+      <div class="empty-state">暂无个人笔记。</div>
+      {% endfor %}
+    </div>
+    <div class="personal-note-summary">共 {{ personal_note_count }} 条笔记，仅自己可见</div>
+    {% elif dashboard_panel == 'calendar' %}
+    <div class="personal-calendar-workspace">
+      <section class="personal-calendar-main">
+        <div class="personal-calendar-toolbar">
+          <div class="calendar-month-navigation">
+            <a class="calendar-nav" href="{% url 'home' %}?panel=calendar&amp;calendar_month={{ calendar_previous_month }}" aria-label="上个月">‹</a>
+            <strong>{{ calendar_month_label }}</strong>
+            <a class="calendar-nav" href="{% url 'home' %}?panel=calendar&amp;calendar_month={{ calendar_next_month }}" aria-label="下个月">›</a>
+          </div>
+          <a class="calendar-today-link" href="{% url 'home' %}?panel=calendar">今天</a>
+        </div>
+        <div class="personal-calendar" aria-label="{{ calendar_month_label }}工作日历">
+          <div class="personal-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          {% for week in calendar_weeks %}
+          <div class="personal-calendar-week">
+            {% for day in week %}
+            <button class="personal-calendar-day {% if not day.is_current_month %}outside-month{% endif %} {% if day.is_today %}today{% endif %} {% if day.date == calendar_default_date %}selected{% endif %}" type="button" data-calendar-date="{{ day.date|date:'Y-m-d' }}" data-calendar-label="{{ day.date|date:'n月j日' }}" aria-label="选择{{ day.date|date:'Y年m月d日' }}">
+              <time datetime="{{ day.date|date:'Y-m-d' }}">{{ day.date|date:'j' }}</time>
+              {% for item in day.items|slice:':2' %}<span title="{{ item.title }}">{{ item.title }}</span>{% endfor %}
+              {% if day.items|length > 2 %}<em>+{{ day.items|length|add:'-2' }}</em>{% endif %}
+            </button>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      <aside class="personal-calendar-sidebar">
+        <div class="calendar-sidebar-head">
+          <h3 data-calendar-selected-title>{{ calendar_default_date|date:'n月j日' }}</h3>
+          <span data-calendar-selected-count>{{ calendar_selected_items|length }} 项</span>
+        </div>
+        <div class="personal-calendar-items" data-calendar-items>
+          {% for item in calendar_items %}
+          <article class="personal-calendar-item" data-calendar-item-date="{{ item.scheduled_date|date:'Y-m-d' }}" {% if item.scheduled_date != calendar_default_date %}hidden{% endif %}>
+            <div><time datetime="{{ item.scheduled_date|date:'Y-m-d' }}">{{ item.scheduled_date|date:'m月d日' }}</time><strong>{{ item.title }}</strong></div>
+            <div class="personal-calendar-item-actions">
+              <button type="button" class="calendar-item-edit-toggle" aria-label="编辑事项">编辑</button>
+              <form method="post" action="{% url 'workflow:personal_calendar_item_delete' item.pk %}">
+                {% csrf_token %}<input type="hidden" name="calendar_month" value="{{ calendar_month_value }}"><button type="submit" class="calendar-item-delete" aria-label="删除事项">×</button>
+              </form>
+            </div>
+            <form class="personal-calendar-item-editor" method="post" action="{% url 'workflow:personal_calendar_item_update' item.pk %}" hidden>
+              {% csrf_token %}<input type="hidden" name="calendar_month" value="{{ calendar_month_value }}">
+              <input name="title" maxlength="120" value="{{ item.title }}" aria-label="事项名称" required>
+              <input type="date" name="scheduled_date" value="{{ item.scheduled_date|date:'Y-m-d' }}" aria-label="事项日期" required>
+              <button type="submit">保存</button>
+            </form>
+          </article>
+          {% endfor %}
+          <div class="calendar-day-empty" data-calendar-empty {% if calendar_selected_items %}hidden{% endif %}>当天暂无工作事项。</div>
+        </div>
+        <form class="personal-calendar-create" method="post" action="{% url 'workflow:personal_calendar_item_create' %}">
+          {% csrf_token %}
+          <input type="hidden" name="calendar_month" value="{{ calendar_month_value }}">
+          <label>新增事项</label>
+          <input name="title" maxlength="120" placeholder="事项名称" aria-label="事项名称" required>
+          <div class="calendar-create-actions"><input class="calendar-date-input" type="date" name="scheduled_date" value="{{ calendar_default_date|date:'Y-m-d' }}" aria-label="事项日期" required><button type="submit" aria-label="新增事项">＋</button></div>
+        </form>
+      </aside>
+    </div>
+    {% else %}
+    <form class="todo-note-create" method="post" action="{% url 'workflow:todo_quick_create' %}">
+      {% csrf_token %}
+      <input name="title" maxlength="200" placeholder="写一条待办便签，回车保存">
+      <button type="submit">添加</button>
+    </form>
+    <div class="todo-note-list">
+      {% for todo in visible_todo_notes %}
+      <article class="todo-note">
+        <form method="post" action="{% url 'workflow:todo_toggle' todo.pk %}">
+          {% csrf_token %}
+          <button class="todo-note-toggle" type="submit" aria-label="标记完成"></button>
+        </form>
+        <form class="todo-note-edit" method="post" action="{% url 'workflow:todo_quick_update' todo.pk %}">
+          {% csrf_token %}
+          <input class="todo-note-title-input" name="title" maxlength="200" value="{{ todo.title }}" data-original-value="{{ todo.title }}" title="修改后回车或移开鼠标自动保存">
+        </form>
+        <form class="todo-note-delete" method="post" action="{% url 'workflow:todo_delete' todo.pk %}">
+          {% csrf_token %}
+          <button type="submit" aria-label="删除便签">×</button>
+        </form>
+      </article>
+      {% empty %}<div class="empty-state">暂无待办便签。</div>{% endfor %}
+    </div>
+    {% if remaining_todo_count or completed_todo_count %}
+    <div class="todo-note-summary">
+      {% if remaining_todo_count %}<a href="{% url 'workbench' %}">还有 {{ remaining_todo_count }} 条未完成，查看全部 →</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if completed_todo_count %}
+    <details class="todo-note-completed">
+      <summary>已完成 {{ completed_todo_count }} 条已收起</summary>
+      <div class="todo-note-completed-list">
+        {% for todo in completed_todo_notes %}
+        <article class="todo-note done">
+          <form method="post" action="{% url 'workflow:todo_toggle' todo.pk %}">
+            {% csrf_token %}
+            <button class="todo-note-toggle checked" type="submit" aria-label="恢复待办">✓</button>
+          </form>
+          <form class="todo-note-edit" method="post" action="{% url 'workflow:todo_quick_update' todo.pk %}">
+            {% csrf_token %}
+            <input class="todo-note-title-input" name="title" maxlength="200" value="{{ todo.title }}" data-original-value="{{ todo.title }}" title="修改后回车或移开鼠标自动保存">
+          </form>
+          <form class="todo-note-delete" method="post" action="{% url 'workflow:todo_delete' todo.pk %}">
+            {% csrf_token %}
+            <button type="submit" aria-label="删除便签">×</button>
+          </form>
+        </article>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% if dashboard_panel != 'calendar' %}
+<div class="dashboard-grid dashboard-lower">
+  <section class="dashboard-panel">
+    <div class="panel-head"><h2>成员工作统计</h2><span class="panel-note">按参与口径统计</span></div>
+    <table class="member-workload-table">
+      <thead><tr><th>成员</th><th>负责</th><th>已完成</th><th>推进中</th><th>跟进</th></tr></thead>
+      <tbody>
+        {% for member in member_workload_stats %}
+        <tr>
+          <td>{{ member.name }}</td>
+          <td>{{ member.owned_count }}</td>
+          <td>{{ member.completed_count }}</td>
+          <td>{{ member.active_count }}</td>
+          <td>{{ member.followed_count }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5">暂无成员数据。</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="dashboard-side-stack">
+    <section class="dashboard-panel">
+      <div class="panel-head"><h2>风险与待协调事项</h2><span class="count-badge">{{ metrics.open_risks }}项</span></div>
+      <div class="risk-list">{% for risk in risks %}<article class="risk-item {% if risk.level == 3 %}red{% endif %}"><strong>{{ risk.title }}</strong><p>{{ risk.project.scenario }}｜{{ risk.mitigation|default:"待明确应对措施" }}</p></article>{% empty %}<div class="empty-state">当前暂无开放风险。</div>{% endfor %}</div>
+    </section>
+    <section class="dashboard-panel">
+      <div class="panel-head"><h2>近期关键节点</h2><span class="panel-note">未来30天</span></div>
+      <div class="milestone-list">
+        {% for milestone in upcoming_milestones %}
+        <article>
+          <time>{{ milestone.planned_date|date:"m-d" }}</time>
+          <i></i>
+          <div><strong>{{ milestone.name }}</strong><span>{{ milestone.project.scenario }}｜负责人：{{ milestone.project.owner|default:"待分配" }}</span></div>
+        </article>
+        {% empty %}<div class="empty-state">未来30天暂无关键节点。</div>{% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+<section class="dashboard-panel dashboard-category-panel">
+  <div class="panel-head"><h2>工作领域分布</h2><span class="panel-note">共{{ metrics.total }}项</span></div>
+  <div class="category-chart">
+    {% for item in category_distribution %}
+    <div class="category-bar-item">
+      <div class="category-bar-track"><i style="height:{{ item.percent }}%"></i></div>
+      <strong>{{ item.count }}</strong>
+      <span>{{ item.name }}</span>
+    </div>
+    {% empty %}<div class="empty-state">暂无类别数据。</div>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

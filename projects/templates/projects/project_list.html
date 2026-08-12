@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}需求管理{% endblock %}
+{% block crumb %}需求管理{% endblock %}
+{% block content %}
+<div class="page-head demand-page-head">
+  <div>
+    <h1>需求管理</h1>
+    <p class="subtitle">统一管理需求、重点工作及推进状态，跟踪从提出到上线的全过程</p>
+  </div>
+  <div class="head-actions">
+    {% if is_team_admin %}
+      <a class="button secondary-button" href="{% url 'projects:import' %}">Excel导入</a>
+    {% endif %}
+    <a class="button secondary-button" href="{% url 'projects:export' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Excel导出</a>
+    <a class="button primary-action" href="{% url 'projects:create' %}">＋ 新增需求</a>
+  </div>
+</div>
+
+<nav class="demand-tabs">
+  <a class="{% if not selected_status %}active{% endif %}" href="{% url 'projects:list' %}">全部 <strong>{{ counts.all }}</strong></a>
+  <a class="{% if selected_status == '已上线' %}active{% endif %}" href="?status=已上线">已上线 <strong>{{ counts.online }}</strong></a>
+  <a class="{% if selected_status == '推进中' %}active{% endif %}" href="?status=推进中">推进中 <strong>{{ counts.active }}</strong></a>
+  <a class="{% if selected_status == '待跟进' %}active{% endif %}" href="?status=待跟进">待跟进 <strong>{{ counts.pending }}</strong></a>
+</nav>
+
+<form method="get" class="filters demand-filters">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="输入使用场景或编号">
+  <details class="filter-multi-select">
+    <summary>AI需求类别{% if selected_categories %}（{{ selected_categories|length }}）{% endif %}</summary>
+    <div class="filter-options">
+    {% for category in categories %}
+      <label><input type="checkbox" name="category" value="{{ category.name }}" {% if category.name in selected_categories %}checked{% endif %}>{{ category.name }}</label>
+    {% endfor %}
+    </div>
+  </details>
+  <details class="filter-multi-select">
+    <summary>需求部门{% if selected_departments %}（{{ selected_departments|length }}）{% endif %}</summary>
+    <div class="filter-options">
+    {% for department in departments %}
+      <label><input type="checkbox" name="department" value="{{ department }}" {% if department in selected_departments %}checked{% endif %}>{{ department }}</label>
+    {% endfor %}
+    </div>
+  </details>
+  <details class="filter-multi-select">
+    <summary>优先级{% if selected_priorities %}（{{ selected_priorities|length }}）{% endif %}</summary>
+    <div class="filter-options">
+    {% for value, label in projects.model.Priority.choices %}
+      <label><input type="checkbox" name="priority" value="{{ value }}" {% if value in selected_priorities %}checked{% endif %}>{{ label }}</label>
+    {% endfor %}
+    </div>
+  </details>
+  <details class="filter-multi-select">
+    <summary>状态{% if selected_statuses %}（{{ selected_statuses|length }}）{% endif %}</summary>
+    <div class="filter-options">
+    {% for value, label in projects.model.Status.choices %}
+      <label><input type="checkbox" name="status" value="{{ value }}" {% if value in selected_statuses %}checked{% endif %}>{{ label }}</label>
+    {% endfor %}
+    </div>
+  </details>
+  <details class="filter-multi-select">
+    <summary>跟进人{% if selected_followers %}（{{ selected_followers|length }}）{% endif %}</summary>
+    <div class="filter-options">
+    {% for follower in followers %}
+      <label><input type="checkbox" name="follower" value="{{ follower }}" {% if follower in selected_followers %}checked{% endif %}>{{ follower }}</label>
+    {% endfor %}
+    </div>
+  </details>
+  <button class="button small-button" type="submit">查询</button>
+  <a class="button reset-button" href="{% url 'projects:list' %}">重置</a>
+</form>
+
+<section class="demand-table-panel">
+  <table class="demand-table">
+    <thead>
+      <tr><th>编号</th><th>AI需求类别</th><th>使用场景</th><th>需求部门</th><th>优先级</th><th>跟进人</th><th>进度</th><th>状态</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {% for project in projects %}
+        <tr class="{% if project.is_key_project %}key-project-row{% endif %}">
+          <td class="project-code">{{ project.code }}</td>
+          <td>
+            <span class="category-tag {% if project.category == 'AI报告' %}blue{% elif project.category == 'AI多模态' %}orange{% elif project.category == 'AI知识库' %}green{% elif project.category == 'AI问数' %}purple{% elif project.category == 'AI审核' %}red{% else %}gray{% endif %}">{{ project.category }}</span>
+          </td>
+          <td class="scenario-cell">
+            <a href="{% url 'projects:detail' project.pk %}">{{ project.scenario }}</a>
+            {% if project.is_key_project %}<span class="key-badge">重点</span>{% endif %}
+          </td>
+          <td>{{ project.requirement_department }}</td>
+          <td><span class="priority-tag {% if project.priority == '高' %}high{% elif project.priority == '低' %}low{% endif %}">{{ project.priority }}</span></td>
+          <td>{{ project.followers|default:"-" }}</td>
+          <td class="progress-cell">
+            {% if project.can_maintain_workflow %}
+              <form id="quick-update-{{ project.pk }}" method="post" action="{% url 'projects:quick_update' project.pk %}">
+                {% csrf_token %}
+              </form>
+              <input form="quick-update-{{ project.pk }}" class="progress-range no-thumb" type="range" name="progress_percent" min="0" max="100" value="{{ project.latest_progress_percent }}" style="background: linear-gradient(to right, #2f6fed 0%, #2f6fed {{ project.latest_progress_percent }}%, #e9edf3 {{ project.latest_progress_percent }}%, #e9edf3 100%);" oninput="this.style.background='linear-gradient(to right, #2f6fed 0%, #2f6fed ' + this.value + '%, #e9edf3 ' + this.value + '%, #e9edf3 100%)'; this.nextElementSibling.textContent=this.value + '%'">
+              <span class="progress-percent">{{ project.latest_progress_percent }}%</span>
+            {% else %}
+              <div class="inline-progress"><i style="width:{{ project.latest_progress_percent }}%"></i></div>
+              <span class="progress-percent">{{ project.latest_progress_percent }}%</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if project.can_maintain_workflow %}
+              <select form="quick-update-{{ project.pk }}" class="status-select {% if project.status == '已上线' %}online{% elif project.status == '待跟进' %}pending{% elif project.status == '进行中' %}active{% elif project.status == '开发中' %}development{% elif project.status == '已取消' %}cancelled{% else %}muted{% endif %}" name="status">
+                {% for value, label in projects.model.Status.choices %}
+                  <option value="{{ value }}" {% if project.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <span class="project-status {% if project.status == '已上线' %}online{% elif project.status == '待跟进' %}pending{% elif project.status == '进行中' or project.status == '开发中' %}active{% else %}muted{% endif %}">{{ project.status }}</span>
+            {% endif %}
+          </td>
+          <td class="row-actions">
+            <a class="edit-link" href="{% url 'projects:edit' project.pk %}">编辑</a>
+            {% if project.can_maintain_workflow %}
+              <button form="quick-update-{{ project.pk }}" class="edit-link save-link" type="submit">保存</button>
+            {% endif %}
+            {% if is_team_admin %}
+              <form method="post" action="{% url 'projects:delete' project.pk %}" onsubmit="return confirm('确认删除该需求？仅误录且无过程记录的需求允许删除。');">
+                {% csrf_token %}
+                <button class="edit-link danger-link" type="submit">删除</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9"><div class="empty-state">没有符合条件的需求。</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

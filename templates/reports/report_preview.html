@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}报告预览{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{{ outline.title }}</h1><p>{{ facts.date_from }}至{{ facts.date_to }}</p></div>
+  <a href="{% url 'reports:builder' %}">重新选择</a>
+</div>
+{% if outline.has_missing_data %}
+  <p class="warning">报告存在“待补数据”，暂不能正式导出Word，请先完善相关项目。</p>
+{% endif %}
+{% for section in outline.sections %}
+  <section class="content-card">
+    <h2>{{ section.heading }}</h2>
+    {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+  </section>
+{% endfor %}
+<form method="post" action="{% url 'reports:export' %}" class="content-card">
+  {% csrf_token %}
+  <input type="hidden" name="date_from" value="{{ form.cleaned_data.date_from|date:'Y-m-d' }}">
+  <input type="hidden" name="date_to" value="{{ form.cleaned_data.date_to|date:'Y-m-d' }}">
+  <input type="hidden" name="department" value="{{ form.cleaned_data.department }}">
+  <input type="hidden" name="progress_notes" value="{{ form.cleaned_data.progress_notes }}">
+  <input type="hidden" name="reflection_notes" value="{{ form.cleaned_data.reflection_notes }}">
+  <input type="hidden" name="next_plan_notes" value="{{ form.cleaned_data.next_plan_notes }}">
+  <button type="submit" {% if outline.has_missing_data %}disabled{% endif %}>导出Word</button>
+</form>
+{% endblock %}

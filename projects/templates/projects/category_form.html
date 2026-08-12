@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block crumb %}类别管理 / {{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ title }}</h1><p class="subtitle">停用后历史需求仍保留原类别，但新需求不能再选择</p></div>
+</div>
+<section class="dashboard-panel form-panel">
+  <form method="post" class="data-form">
+    {% csrf_token %}
+    {% for field in form.visible_fields %}
+    <div class="form-row">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div>{{ field }}{{ field.errors }}</div>
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+      <button type="submit">保存</button>
+      <a class="button reset-button" href="{% url 'projects:category_list' %}">取消</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

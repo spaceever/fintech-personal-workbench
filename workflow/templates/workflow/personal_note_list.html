@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}我的笔记{% endblock %}
+{% block crumb %}个人工作台 / 我的笔记{% endblock %}
+{% block content %}
+<div class="page-head personal-notes-head">
+  <div>
+    <h1>我的笔记</h1>
+    <p class="subtitle">随手记录想法、会议要点和临时事项，不需要标题。</p>
+  </div>
+  <span class="personal-notes-privacy">仅自己可见</span>
+</div>
+
+<section class="content-card personal-note-composer">
+  <form method="post" action="{% url 'workflow:personal_note_create' %}">
+    {% csrf_token %}
+    <textarea name="content" rows="5" placeholder="直接开始记录…" aria-label="笔记内容"></textarea>
+    <div class="personal-note-composer-footer">
+      <span>保存后会自动按更新时间排序</span>
+      <button class="button primary-action" type="submit">保存笔记</button>
+    </div>
+  </form>
+</section>
+
+<div class="personal-note-list-head">
+  <h2>全部笔记 <span>{{ notes_page.paginator.count }} 条</span></h2>
+  <form method="get" class="personal-note-search">
+    <input name="q" value="{{ query }}" placeholder="搜索笔记内容" aria-label="搜索笔记内容">
+    <button type="submit">搜索</button>
+  </form>
+</div>
+
+<section class="personal-note-list">
+  {% for note in notes_page %}
+  <article class="personal-note-card {% if note.is_pinned %}pinned{% endif %}">
+    <div class="personal-note-card-head">
+      <div>
+        <h3>{% if note.is_pinned %}<span class="personal-note-pin-mark">置顶</span>{% endif %}{{ note.display_title }}</h3>
+        <small>{% if note.is_pinned %}置顶 · {% endif %}{{ note.updated_at|date:"Y-m-d H:i" }} 更新</small>
+      </div>
+      <div class="personal-note-actions">
+        <form method="post" action="{% url 'workflow:personal_note_toggle_pin' note.pk %}">
+          {% csrf_token %}<button type="submit">{% if note.is_pinned %}取消置顶{% else %}置顶{% endif %}</button>
+        </form>
+        <button type="button" data-note-edit-toggle>编辑</button>
+        <form method="post" action="{% url 'workflow:personal_note_delete' note.pk %}">
+          {% csrf_token %}<button class="danger" type="submit">删除</button>
+        </form>
+      </div>
+    </div>
+    <p class="personal-note-content">{{ note.content|linebreaksbr }}</p>
+    <form class="personal-note-editor" method="post" action="{% url 'workflow:personal_note_update' note.pk %}" hidden>
+      {% csrf_token %}
+      <textarea name="content" rows="5">{{ note.content }}</textarea>
+      <div><button class="button primary-action" type="submit">保存修改</button><button class="button secondary-button" type="button" data-note-edit-cancel>取消</button></div>
+    </form>
+  </article>
+  {% empty %}
+  <div class="empty-state">{% if query %}没有找到匹配的笔记。{% else %}还没有笔记，先记下一条吧。{% endif %}</div>
+  {% endfor %}
+</section>
+
+{% if notes_page.paginator.num_pages > 1 %}
+<nav class="personal-note-pagination" aria-label="笔记分页">
+  {% if notes_page.has_previous %}<a href="?q={{ query|urlencode }}&page={{ notes_page.previous_page_number }}">上一页</a>{% endif %}
+  {% for number in notes_page.paginator.page_range %}
+    {% if number == notes_page.number %}<span class="current">{{ number }}</span>{% else %}<a href="?q={{ query|urlencode }}&page={{ number }}">{{ number }}</a>{% endif %}
+  {% endfor %}
+  {% if notes_page.has_next %}<a href="?q={{ query|urlencode }}&page={{ notes_page.next_page_number }}">下一页</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

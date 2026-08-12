@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}类别管理{% endblock %}
+{% block crumb %}类别管理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>类别管理</h1><p class="subtitle">维护需求类别字典，统一统计和导入口径</p></div>
+  <a class="button primary-action" href="{% url 'projects:category_create' %}">＋ 新增类别</a>
+</div>
+<section class="dashboard-panel">
+  <table>
+    <thead><tr><th>类别名称</th><th>排序号</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for category in categories %}
+      <tr>
+        <td><strong>{{ category.name }}</strong></td>
+        <td>{{ category.sort_order }}</td>
+        <td>{% if category.is_active %}<span class="status-tag">启用</span>{% else %}<span class="status-tag orange">停用</span>{% endif %}</td>
+        <td><a href="{% url 'projects:category_edit' category.pk %}">编辑</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

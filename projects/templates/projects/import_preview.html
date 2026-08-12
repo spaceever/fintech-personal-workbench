@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}导入预检{% endblock %}
+{% block content %}
+<h1>导入预检</h1>
+<p>请核对数据。错误行会被记录但不会写入项目表。</p>
+<table>
+  <thead><tr><th>Excel行号</th><th>项目编号</th><th>使用场景</th><th>需求部门</th><th>校验结果</th></tr></thead>
+  <tbody>
+  {% for row in preview.rows %}
+    <tr>
+      <td>{{ row.row_number }}</td>
+      <td>{{ row.data.code|default:"自动生成" }}</td>
+      <td>{{ row.data.scenario }}</td>
+      <td>{{ row.data.requirement_department }}</td>
+      <td>{% if row.errors %}{{ row.errors|join:"；" }}{% else %}通过{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">文件中没有可导入的数据。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="{% url 'projects:import_commit' %}" class="content-card">
+  {% csrf_token %}
+  <button type="submit">确认导入</button>
+  <a href="{% url 'projects:import' %}">重新上传</a>
+</form>
+{% endblock %}

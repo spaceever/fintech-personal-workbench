@@ -1,0 +1,72 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}金融科技工作管理台{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20260721-todo-row-height1">
+  <script src="{% static 'js/app.js' %}?v=20260721-personal-calendar3" defer></script>
+</head>
+<body class="{% if user.is_authenticated %}app-body{% else %}auth-body{% endif %}">
+  {% if user.is_authenticated %}
+  <div class="app-layout">
+    <aside class="app-sidebar">
+      <div class="brand sidebar-brand">
+        <span class="brand-mark">FT</span>
+        <div><strong>金融科技工作台</strong><small>FinTech Management</small></div>
+      </div>
+      <div class="nav-label">管理视图</div>
+      <nav class="side-nav">
+        <a class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}"><span class="nav-icon">▦</span><span>首页驾驶舱</span></a>
+        <a class="nav-item {% if request.resolver_match.namespace == 'projects' %}active{% endif %}" href="{% url 'projects:list' %}"><span class="nav-icon">▤</span><span>需求管理</span></a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'workbench' %}active{% endif %}" href="{% url 'workbench' %}"><span class="nav-icon">✓</span><span>个人工作台</span></a>
+        <a class="nav-item {% if request.resolver_match.namespace == 'reports' %}active{% endif %}" href="{% url 'reports:builder' %}"><span class="nav-icon">▧</span><span>汇报中心</span></a>
+      </nav>
+      <div class="nav-label">工作管理</div>
+      <nav class="side-nav">
+        <a class="nav-item {% if request.resolver_match.url_name == 'risk_list' %}active{% endif %}" href="{% url 'workflow:risk_list' %}"><span class="nav-icon">!</span><span>风险问题</span></a>
+        <a class="nav-item" href="{% url 'reports:builder' %}"><span class="nav-icon">☆</span><span>成果台账</span></a>
+      </nav>
+      {% if is_team_admin %}
+      <div class="nav-label">系统设置</div>
+      <nav class="side-nav">
+        <a class="nav-item" href="{% url 'workflow:change_list' %}"><span class="nav-icon">审</span><span>变更审核</span></a>
+        <a class="nav-item" href="{% url 'accounts:member_list' %}"><span class="nav-icon">♙</span><span>人员管理</span></a>
+        <a class="nav-item" href="{% url 'accounts:user_list' %}"><span class="nav-icon">⚙</span><span>账号管理</span></a>
+        <a class="nav-item" href="{% url 'projects:category_list' %}"><span class="nav-icon">类</span><span>类别管理</span></a>
+      </nav>
+      {% endif %}
+    </aside>
+    <div class="app-main">
+      <header class="topbar">
+        <div class="crumb">管理视图 / {% block crumb %}首页驾驶舱{% endblock %}</div>
+        <div class="top-actions">
+          <form action="{% url 'projects:list' %}" method="get"><input class="global-search" name="q" placeholder="搜索项目、任务、负责人"></form>
+          <a class="button primary-action" href="{% url 'projects:create' %}">＋ 新增事项</a>
+          <span class="avatar">{{ user.first_name|default:user.username|slice:":1" }}</span>
+          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="logout-button" type="submit">退出</button></form>
+        </div>
+      </header>
+      <main class="app-content">
+  {% else %}
+  <header class="site-header auth-header">
+    <div class="brand">
+      <span class="brand-mark">FT</span>
+      <div>
+        <strong>金融科技工作管理台</strong>
+        <small>FINTECH WORK MANAGEMENT</small>
+      </div>
+    </div>
+  </header>
+  <main class="page-shell auth-shell">
+  {% endif %}
+    {% if messages %}{% for message in messages %}<p class="message">{{ message }}</p>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if user.is_authenticated %}
+    </div>
+  </div>
+  {% endif %}
+</body>
+</html>

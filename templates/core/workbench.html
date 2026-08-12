@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}我的工作台{% endblock %}
+{% block crumb %}个人工作台{% endblock %}
+{% block content %}
+<div class="page-head workbench-head">
+  <div>
+    <h1>我的工作台</h1>
+    <p class="subtitle">聚合个人待办、项目推进、本周汇总和最近动态</p>
+  </div>
+  <div class="head-actions">
+    <a class="button primary-action" href="{% url 'workflow:todo_create' %}">＋ 新增待办</a>
+  </div>
+</div>
+
+<div class="workbench-grid">
+  <section class="content-card todo-panel">
+    <div class="panel-head">
+      <h2>我的待办</h2>
+      <a href="{% url 'workflow:todo_create' %}">新增</a>
+    </div>
+    <div class="todo-list">
+      {% for todo in today_todos %}
+        <article class="todo-item priority-{{ todo.priority }}">
+          <div>
+            <strong>{{ todo.title }}</strong>
+            <p>
+              {{ todo.priority }}优先级｜{{ todo.status }}
+              {% if todo.due_date %}｜截止 {{ todo.due_date|date:"m-d" }}{% endif %}
+              {% if todo.related_project %}｜{{ todo.related_project.scenario }}{% endif %}
+            </p>
+          </div>
+          <div class="todo-actions">
+            <a class="edit-link" href="{% url 'workflow:todo_edit' todo.pk %}">编辑</a>
+            <form method="post" action="{% url 'workflow:todo_complete' todo.pk %}">
+              {% csrf_token %}
+              <button class="edit-link save-link" type="submit">标记完成</button>
+            </form>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty-state">暂无待办。</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="content-card weekly-report-card">
+    <div class="panel-head"><h2>本周周报</h2><span class="panel-note">统计卡片</span></div>
+    <div class="weekly-summary-grid">
+      <div><span>已完成待办</span><strong>{{ weekly_summary.completed_todos }}</strong></div>
+      <div><span>未完成待办</span><strong>{{ weekly_summary.pending_todos }}</strong></div>
+      <div><span>相关项目</span><strong>{{ weekly_summary.related_projects }}</strong></div>
+      <div><span>本周进展</span><strong>{{ weekly_summary.recent_progress }}</strong></div>
+      <div><span>开放风险</span><strong>{{ weekly_summary.open_risks }}</strong></div>
+    </div>
+    <a class="button secondary-button" href="{% url 'reports:builder' %}">生成周报提纲</a>
+  </section>
+</div>
+
+<div class="workbench-grid">
+  <section class="content-card">
+    <h2>我负责的项目</h2>
+    {% for project in owned_projects %}
+      <p><a href="{% url 'projects:detail' project.pk %}">{{ project.code }} {{ project.scenario }}</a>｜{{ project.status }}</p>
+    {% empty %}
+      <p>暂无负责项目。</p>
+    {% endfor %}
+  </section>
+
+  <section class="content-card">
+    <h2>我跟进的项目</h2>
+    {% for project in followed_projects %}
+      <p><a href="{% url 'projects:detail' project.pk %}">{{ project.code }} {{ project.scenario }}</a>｜{{ project.status }}</p>
+    {% empty %}
+      <p>暂无跟进项目。</p>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="content-card">
+  <div class="panel-head"><h2>最近动态</h2><span class="panel-note">最近10条</span></div>
+  <div class="activity-list">
+    {% for activity in recent_activities %}
+      <article>
+        <time>{{ activity.created_at|date:"m-d H:i" }}</time>
+        <div>
+          <strong>
+            {% if activity.action == "todo_created" %}新增待办
+            {% elif activity.action == "todo_updated" %}更新待办
+            {% elif activity.action == "todo_completed" %}完成待办
+            {% else %}{{ activity.action }}{% endif %}
+          </strong>
+          <span>{{ activity.changes.title|default:activity.object_type }}</span>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-state">暂无最近动态。</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

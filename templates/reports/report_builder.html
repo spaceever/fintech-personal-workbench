@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}汇报材料{% endblock %}
+{% block content %}
+<h1>汇报材料</h1>
+<p>系统根据项目台账、进展记录和人工补充生成结构化周报，突出进展、问题反思、下步安排和需协调事项。</p>
+<form method="post" class="content-card data-form">
+  {% csrf_token %}
+  {% for field in form %}
+    <div class="form-row">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div>{{ field }}{{ field.errors }}</div>
+    </div>
+  {% endfor %}
+  <button type="submit">生成预览</button>
+</form>
+{% endblock %}

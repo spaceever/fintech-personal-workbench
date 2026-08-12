@@ -1,0 +1,14 @@
+.venv/
+data/*
+!data/.gitkeep
+backup/*
+!backup/.gitkeep
+__pycache__/
+*.py[cod]
+.pytest_cache/
+staticfiles/
+*.log
+.env
+.personal-config.ps1
+tmp-pytest/
+.understand-anything/

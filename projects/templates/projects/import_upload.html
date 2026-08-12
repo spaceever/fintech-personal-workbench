@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}导入项目{% endblock %}
+{% block content %}
+<a href="{% url 'projects:list' %}">返回项目列表</a>
+<h1>导入项目</h1>
+<p>上传后仅进行预检，不会立即写入数据库。确认预览结果后才正式导入。</p>
+<form method="post" enctype="multipart/form-data" class="content-card">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">上传并预检</button>
+</form>
+<section class="content-card">
+  <h2>标准字段</h2>
+  <p>项目编号、AI需求类别、使用场景、具体需求、需求部门、优先级、跟进人、状态。</p>
+</section>
+{% endblock %}

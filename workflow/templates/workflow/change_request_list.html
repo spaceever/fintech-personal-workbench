@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}变更审核{% endblock %}
+{% block content %}
+<h1>项目变更审核</h1>
+<table>
+  <thead><tr><th>项目</th><th>申请人</th><th>原因</th><th>状态</th><th>申请时间</th><th>操作</th></tr></thead>
+  <tbody>
+  {% for change in changes %}
+    <tr>
+      <td>{{ change.project.code }} {{ change.project.scenario }}</td>
+      <td>{{ change.requested_by.username }}</td>
+      <td>{{ change.reason }}</td>
+      <td>{{ change.get_status_display }}</td>
+      <td>{{ change.created_at|date:"Y-m-d H:i" }}</td>
+      <td><a href="{% url 'workflow:change_detail' change.pk %}">查看</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">暂无变更申请。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}导入结果{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>导入结果</h1><p>批次号：{{ batch.pk }}｜{{ batch.created_at|date:"Y-m-d H:i" }}</p></div>
+  <a class="button" href="{% url 'projects:list' %}">返回项目列表</a>
+</div>
+<div class="metric-grid">
+  <div><span>新增</span><strong>{{ batch.created_count }}</strong></div>
+  <div><span>更新</span><strong>{{ batch.updated_count }}</strong></div>
+  <div><span>跳过</span><strong>{{ batch.skipped_count }}</strong></div>
+  <div><span>错误</span><strong>{{ batch.error_count }}</strong></div>
+</div>
+<table>
+  <thead><tr><th>Excel行号</th><th>使用场景</th><th>结果</th><th>说明</th></tr></thead>
+  <tbody>
+  {% for row in batch.rows.all %}
+    <tr>
+      <td>{{ row.row_number }}</td>
+      <td>{{ row.data.scenario }}</td>
+      <td>{{ row.get_result_display }}</td>
+      <td>{{ row.message }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
